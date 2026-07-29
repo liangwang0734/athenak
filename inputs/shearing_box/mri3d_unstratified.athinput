@@ -82,3 +82,4 @@ user_hist_only = true
 file_type   = vtk        # VTK data dump
 variable    = mhd_w_bcc  # variables to be output
 dt          = 0.62831853 # time increment between outputs
+print_info  = true       # print one-line message when this output is written
