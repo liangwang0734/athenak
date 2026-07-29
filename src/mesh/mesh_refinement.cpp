@@ -169,6 +169,14 @@ void MeshRefinement::AdaptiveMeshRefinement(Driver *pdriver, ParameterInput *pin
 
     nmb_created += nnew;
     nmb_deleted += ndel;
+    if (global_variable::my_rank == 0 &&
+        pin->DoesParameterExist("problem", "pgen_name") &&
+        pin->GetString("problem", "pgen_name") == "mri3d") {
+      std::cout << "MRI3D AMR refinement complete at cycle " << pmy_mesh->ncycle
+                << ", time = " << pmy_mesh->time
+                << ": created " << nnew << " MeshBlocks, deleted " << ndel
+                << ", total MeshBlocks = " << pmy_mesh->nmb_total << std::endl;
+    }
   }
   return;
 }
