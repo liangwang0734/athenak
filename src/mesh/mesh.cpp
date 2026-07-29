@@ -177,8 +177,13 @@ Mesh::Mesh(ParameterInput *pin) :
   multilevel = (adaptive || pin->GetString("mesh_refinement","refinement") == "static")
     ?  true : false;
 
-  // FIXME: The shearing box is not currently compatible with SMR/AMR
-  if (multilevel && pin->DoesBlockExist("shearing_box")) {
+  // FIXME: The shearing box is not generally compatible with SMR/AMR.  Allow the
+  // built-in MRI3D pgen to use its controlled full-domain adaptive refinement path.
+  bool mri3d_adaptive_refinement = false;
+  if (adaptive && pin->DoesParameterExist("problem", "pgen_name")) {
+    mri3d_adaptive_refinement = (pin->GetString("problem", "pgen_name") == "mri3d");
+  }
+  if (multilevel && pin->DoesBlockExist("shearing_box") && !(mri3d_adaptive_refinement)) {
     std::cout << "### FATAL ERROR in " << __FILE__ << " at line " << __LINE__ << std::endl
         << "Shearing box is not currently compatible with mesh refinement"
         << std::endl;

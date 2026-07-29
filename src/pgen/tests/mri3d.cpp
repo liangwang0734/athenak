@@ -31,9 +31,11 @@
 // C++ headers
 #include <cmath>      // sqrt()
 #include <iostream>   // endl
+#include <limits>
 
 // Athena++ headers
 #include "athena.hpp"
+#include "globals.hpp"
 #include "parameter_input.hpp"
 #include "coordinates/cell_locations.hpp"
 #include "mesh/mesh.hpp"
@@ -48,6 +50,14 @@
 // prototypes for user-defined history and BC function
 void MRIHistory(HistoryData *pdata, Mesh *pm);
 void StratifiedVerticalBCs(Mesh *pm);
+static void MRIRefinementCondition(MeshBlockPack* pmbp);
+
+namespace {
+Real refine_time  = std::numeric_limits<Real>::max();
+Real refine_time2 = std::numeric_limits<Real>::max();
+Real refine_time3 = std::numeric_limits<Real>::max();
+Real refine_time4 = std::numeric_limits<Real>::max();
+} // namespace
 
 //----------------------------------------------------------------------------------------
 //! \fn ProblemGenerator::MRI3d()
@@ -56,6 +66,17 @@ void StratifiedVerticalBCs(Mesh *pm);
 void ProblemGenerator::MRI3d(ParameterInput *pin, const bool restart) {
   // enroll user history function
   user_hist_func = MRIHistory;
+  if (pmy_mesh_->adaptive) {
+    user_ref_func = MRIRefinementCondition;
+    refine_time  = pin->GetOrAddReal("mesh_refinement", "refine_time",
+                                      std::numeric_limits<Real>::max());
+    refine_time2 = pin->GetOrAddReal("mesh_refinement", "refine_time2",
+                                      std::numeric_limits<Real>::max());
+    refine_time3 = pin->GetOrAddReal("mesh_refinement", "refine_time3",
+                                      std::numeric_limits<Real>::max());
+    refine_time4 = pin->GetOrAddReal("mesh_refinement", "refine_time4",
+                                      std::numeric_limits<Real>::max());
+  }
   // user boundary function for vertical boundaries in stratified disks
   auto &is_strat = pmy_mesh_->pmb_pack->pmhd->psbox_u->is_stratified;
   if (is_strat) {
@@ -222,6 +243,37 @@ void ProblemGenerator::MRI3d(ParameterInput *pin, const bool restart) {
     rand_pool64.free_state(rand_gen);  // free state for use by other threads
   });
 
+  return;
+}
+
+//----------------------------------------------------------------------------------------
+//! \fn void MRIRefinementCondition()
+//! \brief Timed full-domain refinement for MRI runs.  Each trigger time raises the
+//! target refinement level by one logical level over the whole domain.
+
+void MRIRefinementCondition(MeshBlockPack* pmbp) {
+  auto &refine_flag = pmbp->pmesh->pmr->refine_flag;
+  int mbs = pmbp->pmesh->gids_eachrank[global_variable::my_rank];
+  int nmb = pmbp->nmb_thispack;
+  Real my_time = pmbp->pmesh->time;
+  int root_level = pmbp->pmesh->root_level;
+
+  int target_level = root_level;
+  if (my_time >= refine_time)  {target_level = root_level + 1;}
+  if (my_time >= refine_time2) {target_level = root_level + 2;}
+  if (my_time >= refine_time3) {target_level = root_level + 3;}
+  if (my_time >= refine_time4) {target_level = root_level + 4;}
+
+  for (int m = 0; m < nmb; ++m) {
+    int gid = pmbp->pmb->mb_gid.h_view(m);
+    int level = pmbp->pmesh->lloc_eachmb[gid].level;
+    if (level < target_level) {
+      refine_flag.h_view(m + mbs) = 1;
+    }
+  }
+
+  refine_flag.template modify<HostMemSpace>();
+  refine_flag.template sync<DevExeSpace>();
   return;
 }
 
