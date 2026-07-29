@@ -29,6 +29,8 @@
 #include "mhd/mhd.hpp"
 #include "radiation/radiation.hpp"
 #include "coordinates/adm.hpp"
+#include "shearing_box/orbital_advection.hpp"
+#include "shearing_box/shearing_box.hpp"
 #include "z4c/z4c.hpp"
 #include "z4c/z4c_amr.hpp"
 #include "prolongation.hpp"
@@ -638,6 +640,19 @@ void MeshRefinement::RedistAndRefineMeshBlocks(ParameterInput *pin, int nnew, in
   pm->pmb_pack->AddMeshBlocks(pin);
   pm->pmb_pack->AddCoordinates(pin);
   pm->pmb_pack->pmb->SetNeighbors(pm->ptree, pm->rank_eachmb);
+
+  // Shearing-box and orbital-advection helpers cache boundary MeshBlock lists and buffers
+  // sized to the old mesh.  Refresh them after AMR changes the MeshBlock layout.
+  if (pmhd != nullptr && pin->DoesBlockExist("shearing_box")) {
+    delete pmhd->psbox_b;
+    delete pmhd->psbox_u;
+    delete pmhd->porb_b;
+    delete pmhd->porb_u;
+    pmhd->porb_u = new OrbitalAdvectionCC(pm->pmb_pack, pin, (pmhd->nmhd + pmhd->nscalars));
+    pmhd->porb_b = new OrbitalAdvectionFC(pm->pmb_pack, pin);
+    pmhd->psbox_u = new ShearingBoxCC(pm->pmb_pack, pin, (pmhd->nmhd + pmhd->nscalars));
+    pmhd->psbox_b = new ShearingBoxFC(pm->pmb_pack, pin);
+  }
 
   // clean-up
   delete [] newtoold;
