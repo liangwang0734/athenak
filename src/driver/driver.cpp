@@ -29,6 +29,27 @@
 #include <mpi.h>
 #endif
 
+namespace {
+void PrintOutputComplete(Mesh *pmesh, BaseTypeOutput *out, int file_number) {
+  if (global_variable::my_rank != 0) {return;}
+
+  auto &op = out->out_params;
+  if (!(op.print_info)) {return;}
+
+  std::cout << "Output complete: block = " << op.block_name
+            << ", type = " << op.file_type;
+  if (!(op.variable.empty())) {
+    std::cout << ", variable = " << op.variable;
+  }
+  if (!(op.file_id.empty())) {
+    std::cout << ", id = " << op.file_id;
+  }
+  std::cout << ", cycle = " << pmesh->ncycle
+            << ", time = " << pmesh->time
+            << ", file_number = " << file_number << std::endl;
+}
+} // namespace
+
 //----------------------------------------------------------------------------------------
 // constructor, initializes data structures and parameters
 //
@@ -338,8 +359,11 @@ void Driver::Initialize(Mesh *pmesh, ParameterInput *pin, Outputs *pout, bool re
   //---- Step 3.  Cycle through output Types and load data / write files.
   if (!res_flag) { // only write outputs at the beginning of the run
     for (auto &out : pout->pout_list) {
+      // Numbered outputs increment file_number after constructing the filename.
+      int file_number = out->out_params.file_number;
       out->LoadOutputData(pmesh);
       out->WriteOutputFile(pmesh, pin);
+      PrintOutputComplete(pmesh, out, file_number);
     }
   }
 
@@ -432,8 +456,11 @@ void Driver::Execute(Mesh *pmesh, ParameterInput *pin, Outputs *pout) {
 
         if (((out->out_params.dt > 0.0) && ((time_32 >= next_32) && (time_32<tlim_32))) ||
             ((dcycle_ > 0) && ((pmesh->ncycle)%(dcycle_) == 0)) ) {
+          // Numbered outputs increment file_number after constructing the filename.
+          int file_number = out->out_params.file_number;
           out->LoadOutputData(pmesh);
           out->WriteOutputFile(pmesh, pin);
+          PrintOutputComplete(pmesh, out, file_number);
         }
       }
 
@@ -460,8 +487,11 @@ void Driver::Finalize(Mesh *pmesh, ParameterInput *pin, Outputs *pout) {
   // cycle through output Types and load data / write files
   //  This design allows for asynchronous outputs to implemented in the future.
   for (auto &out : pout->pout_list) {
+    // Numbered outputs increment file_number after constructing the filename.
+    int file_number = out->out_params.file_number;
     out->LoadOutputData(pmesh);
     out->WriteOutputFile(pmesh, pin);
+    PrintOutputComplete(pmesh, out, file_number);
   }
 
   // call any problem specific functions to do work after main loop

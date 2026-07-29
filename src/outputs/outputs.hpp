@@ -121,6 +121,7 @@ struct OutputParameters {
   std::string file_type;
   std::string file_id;
   std::string variable;
+  bool print_info;
   bool include_gzs;
   int gid;
   bool slice1, slice2, slice3;
