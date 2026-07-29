@@ -32,6 +32,20 @@ nx1       = 32        # Number of cells in each MeshBlock, X1-dir
 nx2       = 32        # Number of cells in each MeshBlock, X2-dir
 nx3       = 32        # Number of cells in each MeshBlock, X3-dir
 
+<mesh_refinement>
+refinement          = none       # set to adaptive to enable timed full-domain refinement
+num_levels          = 5          # permits all four refine_time* passes when AMR is enabled
+ncycle_check        = 1          # cycles between checking refinement criteria
+refinement_interval = 1          # minimum cycles between successive refinement events
+max_nmb_per_rank    = 512        # max MeshBlocks per rank when AMR is enabled
+refine_time         = 1.0e99     # first pass; requires num_levels >= 2
+refine_time2        = 1.0e99     # second pass; requires num_levels >= 3
+refine_time3        = 1.0e99     # third pass; requires num_levels >= 4
+refine_time4        = 1.0e99     # fourth pass; requires num_levels >= 5
+
+<amr_criterion0>
+method = user                   # used by mri3d when refinement = adaptive
+
 <time>
 evolution  = dynamic   # dynamic/kinematic/static
 integrator = rk2       # time integration algorithm
