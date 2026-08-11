@@ -25,10 +25,10 @@ class Conduction {
 
   // data
   Real dtnew;
-  Real alpha_iso;       // isotropic thermal diffusivity
-  Real alpha_aniso;     // anisotropic thermal diffusivity
-  bool alpha_spitzer;   // switch to turn on Spitzer conductivity
-  Real q_limit;         // saturated heat flux limit
+  Real kappa;         // thermal conductivity
+  bool tdep_kappa;    // temperature-dependent conductivity
+  Real kappa_ceiling; // ceiling of thermal conductivity
+  bool sat_hflux;     // saturation of heat flux
 
   // functions
   void AddHeatFluxes(const DvceArray5D<Real> &w, const EOS_Data &eos,
