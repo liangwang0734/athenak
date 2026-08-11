@@ -38,8 +38,7 @@ Hydro::Hydro(MeshBlockPack *ppack, ParameterInput *pin) :
     wr_split("wr_split",1,1,1,1,1),
     utest("utest",1,1,1,1,1),
     fofc("fofc",1,1,1,1),
-    fb_level("fb_level",1,1,1,1),
-    pmy_pack(ppack) {
+    fb_level("fb_level",1,1,1,1) {
   // Total number of MeshBlocks on this rank to be used in array dimensioning
   int nmb = std::max((ppack->nmb_thispack), (ppack->pmesh->nmb_maxperrank));
 

@@ -82,7 +82,7 @@ Real DiffusionGaussian(const DiffusionVariables dv, const Real coef, const Real 
 //! \fn DiffusionConsState
 //! \brief Device-callable helper that returns the analytic conserved state of the
 //! Gaussian-pulse diffusion solution at position (x1,x2,x3) and time. "coef" is the
-//! relevant diffusivity (nu_iso for viscosity, alpha_iso for conduction), "gamma" the
+//! relevant diffusivity (nu_iso for viscosity, kappa for conduction), "gamma" the
 //! adiabatic index.  Results are written into cons[IDN..IEN].
 
 KOKKOS_INLINE_FUNCTION
@@ -188,9 +188,9 @@ void ProblemGenerator::Diffusion(ParameterInput *pin, const bool restart) {
     // Effective diffusivity of the pulse for the active test.  For viscosity the
     // transverse momentum diffuses with the kinematic viscosity nu_iso.  For conduction
     // the heat flux uses T = (gamma-1)*eint/rho = p/rho, giving an energy/pressure pulse
-    // that (with rho=1) diffuses with D = (gamma-1) * alpha_iso.
+    // that (with rho=1) diffuses with D = (gamma-1) * kappa.
     Real coef = 0.0;
-    if (dv.conduction_test) coef = (gamma-1.0)*pmbp->phydro->pcond->alpha_iso;
+    if (dv.conduction_test) coef = (gamma-1.0)*pmbp->phydro->pcond->kappa;
     if (dv.viscosity_test) coef = pmbp->phydro->pvisc->nu_iso;
 
     // compute solution in u1 register. For initial conditions, set u1 -> u0.
@@ -347,7 +347,7 @@ void GaussianProfileBCs(Mesh *pm) {
   Real time = pm->time;
   Real coef = 0.0;
   if (dv.conduction_test && phydro->pcond != nullptr) {
-    coef = (gamma-1.0)*phydro->pcond->alpha_iso;
+    coef = (gamma-1.0)*phydro->pcond->kappa;
   }
   if (dv.viscosity_test && phydro->pvisc != nullptr) coef = phydro->pvisc->nu_iso;
 

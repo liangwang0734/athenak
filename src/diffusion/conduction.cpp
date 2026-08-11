@@ -64,13 +64,12 @@ Real TempDepKappa(Real temp, Real limit) {
 
 Conduction::Conduction(std::string block, MeshBlockPack *pp, ParameterInput *pin) :
     pmy_pack(pp) {
-  // Read parameters for thermal diffusivity (if any)
-  alpha_iso = pin->GetOrAddReal(block,"alpha_iso", 0.0);
-  alpha_aniso = pin->GetOrAddReal(block,"alpha_aniso", 0.0);
-  alpha_spitzer = pin->GetOrAddBoolean(block,"alpha_spitzer", false);
-  // Limit on thermal heat flux (saturated conduction)
-  q_limit = pin->GetOrAddReal(block,"q_limit",
+  // Read parameters for thermal conductivity (if any)
+  kappa = pin->GetOrAddReal(block,"conductivity", 0.0);
+  tdep_kappa = pin->GetOrAddBoolean(block,"tdep_conductivity", false);
+  kappa_ceiling = pin->GetOrAddReal(block,"tdep_conductivity_ceiling",
                      static_cast<Real>(std::numeric_limits<float>::max()));
+  sat_hflux = pin->GetOrAddBoolean(block,"sat_hflux", false);
 }
 
 //----------------------------------------------------------------------------------------
@@ -86,13 +85,10 @@ Conduction::~Conduction() {
 
 void Conduction::AddHeatFluxes(const DvceArray5D<Real> &w0, const EOS_Data &eos,
     DvceFaceFld5D<Real> &flx) {
-  if (alpha_iso != 0) {
+  if (kappa != 0.0) {
     AddHeatFluxIso(w0, eos, flx);
   }
-  if (alpha_aniso != 0) {
-    AddHeatFluxAniso(w0, eos, flx);
-  }
-  if (alpha_spitzer) {
+  if (tdep_kappa) {
     AddHeatFluxSpitzer(w0, eos, flx);
   }
   return;
@@ -112,7 +108,7 @@ void Conduction::AddHeatFluxIso(const DvceArray5D<Real> &w0, const EOS_Data &eos
   int nmb1 = pmy_pack->nmb_thispack - 1;
   auto size = pmy_pack->pmb->mb_size;
   Real gm1 = eos.gamma-1.0;
-  Real &alpha_ = alpha_iso;
+  Real &alpha_ = kappa;
 
   // fluxes in x1-direction
   auto &flx1 = flx.x1f;
@@ -327,7 +323,7 @@ void Conduction::NewTimeStep(const DvceArray5D<Real> &w0, const EOS_Data &eos_da
 //  }
 
   // set flag for Spitzer conductivity
-  bool spitzer_ = alpha_spitzer;
+  bool spitzer_ = tdep_kappa;
   Real temp_unit = pmy_pack->punit->temperature_cgs();
   Real kappa_unit = pmy_pack->punit->pressure_cgs()*pmy_pack->punit->velocity_cgs()*
                       pmy_pack->punit->length_cgs()/pmy_pack->punit->temperature_cgs();
@@ -345,7 +341,7 @@ void Conduction::NewTimeStep(const DvceArray5D<Real> &w0, const EOS_Data &eos_da
   auto &three_d = pmy_pack->pmesh->three_d;
   auto &size = pmy_pack->pmb->mb_size;
   Real gm1 = eos_data.gamma-1.0;
-  Real alpha0 = alpha_iso;
+  Real alpha0 = kappa;
 
   // find smallest timestep for thermal conduction in each cell
   // Note loop over all cells needed even for constant conductivity

@@ -1140,12 +1140,15 @@ TaskStatus MHD::CornerE(Driver *pdriver, int stage) {
   }
 
   // Add resistive electric field (if needed)
+  // TODO(@user): Enable when Resistivity::OhmicEField is implemented
+  /*
   if (presist != nullptr) {
     if (presist->eta_ohm > 0.0) {
       presist->OhmicEField(b0, efld);
     }
     // TODO(@user): Add more resistive effects here
   }
+  */
 
   // UCT diagnostic: report the global max UCT dissipation coefficient |d| and any
   // non-finite corner EMFs.  d ~ chi_tilde, so a near-degenerate-fan chi_tilde blowup
