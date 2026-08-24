@@ -96,7 +96,6 @@ void EventLogOutput::WriteOutputFile(Mesh *pm, ParameterInput *pin) {
       std::fprintf(pfile,"#  cycle eos_dfloor eos_efloor eos_tfloor eos_vceil");
       std::fprintf(pfile," eos_fail c2p_it fofc mood");
       std::fprintf(pfile,"\n");  // terminate line
-      header_written = true;
     }
 
     // write event counters
@@ -114,6 +113,12 @@ void EventLogOutput::WriteOutputFile(Mesh *pm, ParameterInput *pin) {
     }
     std::fclose(pfile);
   }
+  // header_written must be set on ALL ranks (not just rank 0): it gates the
+  // "no_output" early return below, which skips the last_time update.  If only
+  // rank 0 sets it, the ranks' last_time values diverge (rank 0 stalls when no
+  // events occur), the output trigger fires on different cycles per rank, and
+  // the LoadOutputData MPI_Allreduce deadlocks against the AMR Allgatherv.
+  header_written = true;
 
   // reset counters
   pm->ecounter.neos_dfloor = 0;
